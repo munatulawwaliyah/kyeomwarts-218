@@ -111,6 +111,11 @@ function initEventGate() {
     document.getElementById("cd-secs").textContent = String(secs).padStart(2, "0");
   }
 
+  window.addEventListener("DOMContentLoaded", () => {
+  initEventGate();
+  getLeaderboard(); // Pemanasan koneksi (warm-up) ke Apps Script
+  });
+
   updateGateClock();
   gateInterval = setInterval(updateGateClock, 1000);
 }
@@ -251,7 +256,7 @@ function handleTimeout() {
   feedbackBox.classList.remove("hidden");
 
   const btnNext = document.getElementById("btn-next");
-  btnNext.textContent = "See Trial Result ✨";
+  btnNext.textContent = "See Quiz Result ✨";
   btnNext.classList.remove("hidden");
 }
 
@@ -279,7 +284,7 @@ function renderQuestion() {
 
   const btnNext = document.getElementById("btn-next");
   btnNext.classList.add("hidden");
-  btnNext.textContent = currentIdx === QUESTIONS_DATA.length - 1 ? "See Trial Result ✨" : "Next Trial →";
+  btnNext.textContent = currentIdx === QUESTIONS_DATA.length - 1 ? "See Quiz Result ✨" : "Next Question →";
 
   const container = document.getElementById("options-container");
   container.innerHTML = "";
@@ -330,7 +335,7 @@ function selectAnswer(selectedIdx, selectedBtn) {
     selectedBtn.classList.add("option-wrong");
     feedbackBox.className = "p-4 rounded-2xl mb-5 text-sm leading-relaxed border bg-red-900/50 border-amber-400/50 text-amber-100 animate-shake";
     feedbackBox.innerHTML = `<strong>💥 Spell Missed!</strong> ${q.fact}`;
-    btnNext.textContent = "See Trial Result ✨";
+    btnNext.textContent = "See Quiz Result ✨";
   }
 
   updateStreakUI();
@@ -360,9 +365,10 @@ async function showResult() {
   const nameInput = document.getElementById("player-name").value.trim();
   const playerName = nameInput || "Carat 218";
   const totalTimeSec = parseFloat(((Date.now() - quizStartTime) / 1000).toFixed(1));
+  const startIso = new Date(quizStartTime).toISOString();
 
   // Simpan skor ke Google Sheets
-  await saveToLeaderboard(playerName, selectedHouse, score, totalTimeSec);
+  await saveToLeaderboard(playerName, selectedHouse, score, totalTimeSec, startIso);
 
   if (score === QUESTIONS_DATA.length) {
     playMagicTone("win");
@@ -371,7 +377,35 @@ async function showResult() {
     document.getElementById("winner-name").textContent = playerName;
     document.getElementById("winner-house").textContent = `${selectedHouse.icon ? selectedHouse.icon + " " : ""}${selectedHouse.name}`;
 
-    await renderLeaderboard("result-leaderboard-list");
+    // Beri jeda singkat agar data baru sempat masuk di Google Sheets
+    await new Promise(resolve => setTimeout(resolve, 1200));
+    const list = await getLeaderboard();
+    await renderLeaderboard("result-leaderboard-list", list);
+
+    // Cek apakah pemain masuk Top 20 dengan skor 10/10
+    const myRankIndex = list.findIndex(
+      entry =>
+        entry.name === playerName &&
+        entry.score === QUESTIONS_DATA.length &&
+        Math.abs(entry.time - totalTimeSec) < 0.05
+    );
+
+    const claimBox = document.getElementById("shopee-claim-box");
+    const claimBtn = document.getElementById("btn-shopee-claim");
+    const claimStatus = document.getElementById("shopee-claim-status");
+
+    if (claimBox && claimBtn && claimStatus) {
+      if (myRankIndex !== -1 && myRankIndex < GAME_CONFIG.TOP_WINNER_LIMIT) {
+        claimStatus.textContent = `Congratulations! You ranked #${myRankIndex + 1} among wizards!`;
+        claimBtn.href = GAME_CONFIG.SHOPEE_FREEBIES_LINK;
+        claimBtn.classList.remove("hidden");
+      } else {
+        claimStatus.textContent = `All ${GAME_CONFIG.TOP_WINNER_LIMIT} freebie slots have already been claimed by earlier wizards. Thank you for playing!`;
+        claimBtn.classList.add("hidden");
+      }
+      claimBox.classList.remove("hidden");
+    }
+
     launchConfetti();
   } else {
     document.getElementById("result-perfect").classList.add("hidden");
@@ -416,7 +450,8 @@ function formatShortDate(rawDate) {
       second: "2-digit",
       hour12: false
     });
-    return `${datePart}, ${timePart}`;
+    const msPart = String(parsed.getMilliseconds()).padStart(3, "0");
+    return `${datePart}, ${timePart}.${msPart}`;
   }
   return String(rawDate);
 }
@@ -432,19 +467,19 @@ async function getLeaderboard() {
   }
 }
 
-async function saveToLeaderboard(name, house, finalScore, durationSec) {
+async function saveToLeaderboard(name, house, finalScore, durationSec, startIso) {
   const payload = {
     name,
     houseName: house.name,
     score: finalScore,
     time: durationSec,
-    date: new Date().toISOString()
+    date: startIso || new Date().toISOString()
   };
 
   try {
     await fetch(GAME_CONFIG.LEADERBOARD_API_URL, {
       method: "POST",
-      mode: "no-cors", // Penting untuk menghindari blokir CORS dari Apps Script
+      mode: "no-cors",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify(payload)
     });
@@ -453,22 +488,24 @@ async function saveToLeaderboard(name, house, finalScore, durationSec) {
   }
 }
 
-async function renderLeaderboard(targetId = "leaderboard-list") {
+async function renderLeaderboard(targetId = "leaderboard-list", preloadedList = null) {
   const container = document.getElementById(targetId);
   if (!container) return;
 
-  container.innerHTML = `
-    <div class="text-center py-6 text-xs text-amber-200/80 animate-pulse">
-      Loading global leaderboard... ✨
-    </div>
-  `;
+  if (!preloadedList) {
+    container.innerHTML = `
+      <div class="text-center py-6 text-xs text-amber-200/80 animate-pulse">
+        Loading global leaderboard... ✨
+      </div>
+    `;
+  }
 
-  const list = await getLeaderboard();
+  const list = preloadedList || (await getLeaderboard());
 
   if (list.length === 0) {
     container.innerHTML = `
       <div class="text-center py-6 text-xs text-amber-100/70">
-        No wizards have completed the trial yet. Be the first! 🦉✨
+        No wizards have completed the Quiz yet. Be the first! 🦉✨
       </div>
     `;
     return;

@@ -39,8 +39,8 @@ const QUESTIONS_DATA = [
     question: "In which Going Seventeen episode was Dokyeom officially appointed as the Class President (leader)?",
     options: [
       "EP.131 — Water Battlegrounds #2 (Aug 13, 2025)",
-      "EP.128 — Going Rangers (Jul 23, 2025)",
-      "EP.135 — Don't Lie Special (Sep 10, 2025)",
+      "EP.100 — Going Rangers #2 (May 22, 2024)",
+      "EP.133 — None Of This Is True: Our Connection #2 (Aug 27, 2025)",
       "EP.108 — Class President Election (Jul 17, 2024)"
     ],
     answer: 0,
