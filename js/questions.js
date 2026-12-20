@@ -1,122 +1,77 @@
 const QUESTIONS_DATA = [
   {
-    house: "🏰 Asrama Kelahiran 218",
-    question: "Siapakah nama asli Kepala Sekolah Kyeomwarts (Dokyeom)?",
+    house: "Kyeomwarts",
+    question: "What is Dokyeom's real name?",
+    options: ["Lee Seokmin", "Lee Dokyeom", "Lee Doa", "Lee Domin"],
+    answer: 0,
+    fact: "Dokyeom's real name is Lee Seokmin (이석민), and his stage name DK stands for 'Dokyeom', meaning 'doing many things'."
+  },
+  {
+    house: "Kyeomwarts",
+    question: "In what year did Dokyeom officially join Pledis Entertainment as a trainee?",
+    options: ["2010", "2011", "2012", "2013"],
+    answer: 2,
+    fact: "DK joined Pledis Entertainment in 2012 and trained for over 2 years before debuting with SEVENTEEN in May 2015!"
+  },
+  {
+    house: "Kyeomwarts",
+    question: "What is Dokyeom's MBTI personality type?",
+    options: ["ISTJ", "INFP", "ENTP", "ESTP"],
+    answer: 1,
+    fact: "DK is well-known as a warm-hearted INFP (Mediator)—thoughtful, cheerful, and full of positive energy!"
+  },
+  {
+    house: "Kyeomwarts",
+    question: "What was Dokyeom's very first solo K-drama OST?",
+    options: ["Go!", "Missed Connections", "Is It Still Beautiful", "Short Hair"],
+    answer: 1,
+    fact: "'Missed Connections' for the drama Tempted (2018) was Dokyeom's first official solo OST release!"
+  },
+  {
+    house: "Kyeomwarts",
+    question: "Which legendary musical character did Dokyeom portray in the musical 'Xcalibur'?",
+    options: ["Sir Lancelot", "Merlin", "King Arthur", "Robin Hood"],
+    answer: 2,
+    fact: "Dokyeom starred as the lead role, King Arthur, in the musical Xcalibur and amazed audiences with his powerful vocals!"
+  },
+  {
+    house: "Kyeomwarts",
+    question: "In which Going Seventeen episode was Dokyeom officially appointed as the Class President (leader)?",
     options: [
-      "Lee Seokmin",
-      "Lee Dokyeom",
-      "Lee Salute",
-      "Lee Doahae"
+      "EP.131 — Water Battlegrounds #2 (Aug 13, 2025)",
+      "EP.128 — Going Rangers (Jul 23, 2025)",
+      "EP.135 — Don't Lie Special (Sep 10, 2025)",
+      "EP.108 — Class President Election (Jul 17, 2024)"
     ],
     answer: 0,
-    fact: "Lee Seokmin adalah nama asli Kepala Sekolah Kyeomwarts!"
+    fact: "In [GOING SEVENTEEN] EP.131 'Water Battlegrounds #2' (August 13, 2025), Dokyeom was named the MVP and appointed as the Class President (leader) of Going Seventeen!"
   },
   {
-    house: "⚔️ Aula Kerajaan Camelot",
-    question: "Dalam debut panggung musikalnya yang megah, Dokyeom memerankan tokoh raja legendaris siapa?",
-    options: [
-      "Raja Lancelot di musikal Camelot",
-      "Raja Arthur di musikal Xcalibur",
-      "Pangeran Hamlet di musikal Elsinore",
-      "Raja Leonidas di musikal Sparta"
-    ],
+    house: "Kyeomwarts",
+    question: "What is the name of Dokyeom's beloved nephew?",
+    options: ["Seo-jun", "Seo-on", "Seo-jin", "Seo-han"],
     answer: 1,
-    fact: "DK memerankan Raja Arthur dalam musikal 'Xcalibur' pada tahun 2019 dan 2021!"
+    fact: "Dokyeom is famously an affectionate uncle to his nephew, Seo-on (서온)."
   },
   {
-    house: "🍕 Dapur Besar Kyeomwarts",
-    question: "Makanan apa yang paling terkenal sebagai favorit sejati Dokyeom hingga sering dijadikan julukannya?",
-    options: [
-      "Tteokbokki Pedas",
-      "Pizza",
-      "Ramen Kuah Susu",
-      "Sushi Salmon"
-    ],
+    house: "Kyeomwarts",
+    question: "Which viral catchphrase from Dokyeom became an iconic meme paired with an enthusiastic hand gesture?",
+    options: ["Horanghae!", "Salute!", "Doahae!", "Kyeomha!"],
     answer: 1,
-    fact: "Pizza! Kecintaan DK terhadap pizza sudah sangat legendaris."
+    fact: "Dokyeom's energetic 'Salute!' gesture and meme is forever iconic among Carats!"
   },
   {
-    house: "🎤 Menara Vokal Utama",
-    question: "Di dalam SEVENTEEN, Dokyeom tergabung dalam unit utama apa dan sub-unit spesial mana?",
-    options: [
-      "Performance Team & Sub-unit JxW",
-      "Hip-Hop Team & Sub-unit Leaders",
-      "Vocal Team & Sub-unit BSS (BooSeokSoon)",
-      "Vocal Team & Sub-unit HxW"
-    ],
-    answer: 2,
-    fact: "DK adalah Main Vocalist di Vocal Team sekaligus anggota trio BooSeokSoon (BSS)!"
-  },
-  {
-    house: "🐶 Kebun Satwa Sihir",
-    question: "Hewan apa yang paling sering disamakan dengan kepribadian ceria dan setia milik Dokyeom?",
-    options: [
-      "Kucing Hitam",
-      "Golden Retriever / Anak Anjing",
-      "Rubah Kutub",
-      "Burung Hantu Salju"
-    ],
-    answer: 1,
-    fact: "Human Golden Retriever! Energi hangat dan senyumnya selalu mencerahkan suasana."
-  },
-  {
-    house: "🔮 Ruang Ramalan Kepribadian",
-    question: "Apa tipe kepribadian MBTI yang dimiliki oleh Dokyeom?",
-    options: [
-      "ENTJ",
-      "ISTP",
-      "INFP",
-      "ESTJ"
-    ],
-    answer: 2,
-    fact: "INFP! Tipe Mediator yang lembut, tulus, dan penuh empati."
-  },
-  {
-    house: "🎶 Studio Mantra Nada Tinggi",
-    question: "Lagu SEVENTEEN manakah yang terkenal dengan ad-lib high note ikonik Dokyeom di bagian klimaks sebelum chorus terakhir?",
-    options: [
-      "VERY NICE (Aju Nice)",
-      "Don't Wanna Cry",
-      "Maestro",
-      "Fear"
-    ],
-    answer: 0,
-    fact: "High note DK di 'VERY NICE (Aju Nice)' adalah salah satu momen paling legendaris di konser SEVENTEEN!"
-  },
-  {
-    house: "📸 Galeri Potret Bergerak",
-    question: "Apa nama akun Instagram pribadi milik Dokyeom?",
-    options: [
-      "@dokyeom_svt",
-      "@dk_is_dokyeom",
-      "@seokmin_218",
-      "@happy_kyeom"
-    ],
-    answer: 1,
-    fact: "@dk_is_dokyeom — penuh dengan hasil fotografi estetis jepretan DK sendiri."
-  },
-  {
-    house: "✨ Kelas Mantra Sapaan",
-    question: "Kalimat penyemangat khas apa yang sering diucapkan Dokyeom kepada Carat dan member SEVENTEEN?",
-    options: [
-      "Horanghae!",
-      "Doahae!",
-      "Wonu-ya!",
-      "Kyeom-power!"
-    ],
-    answer: 1,
-    fact: "'Doahae!' (Dokyeom + Saranghae) adalah ciri khas manis dari DK!"
-  },
-  {
-    house: "👑 Ujian Akhir Kepala Sekolah",
-    question: "Pada tanggal 18 Februari 2026, usia internasional Dokyeom genap menginjak berapa tahun?",
-    options: [
-      "27 Tahun",
-      "28 Tahun",
-      "29 Tahun",
-      "30 Tahun"
-    ],
+    house: "Kyeomwarts",
+    question: "Which Hogwarts House is Dokyeom sorted into?",
+    options: ["Slytherin", "Ravenclaw", "Hufflepuff", "Gryffindor"],
     answer: 3,
-    fact: "Lahir pada 18 Februari 1997, pada 18 Februari 2026 Dokyeom genap berusia 30 tahun!"
+    fact: "Brave hearts and bright energy—just like Kyeomwarts in our quiz, DK belongs in Gryffindor!"
+  },
+  {
+    house: "Kyeomwarts",
+    question: "Which food is most famously associated with Dokyeom?",
+    options: ["Sushi", "Pizza", "Ramen", "Tacos"],
+    answer: 1,
+    fact: "Pizza is definitely Dokyeom's signature comfort food—welcome to Pizza Haven!"
   }
 ];

@@ -2,9 +2,12 @@ let currentIdx = 0;
 let score = 0;
 let streak = 0;
 let answered = false;
-let selectedHouse = { name: "Gryffinkyeom", icon: "🦁" };
+let quizFailed = false;
+let selectedHouse = { name: "Gryffinkyeom", icon: "" };
 let timerInterval = null;
+let gateInterval = null;
 let timeLeft = GAME_CONFIG.QUESTION_TIME_LIMIT;
+let quizStartTime = 0;
 let soundEnabled = true;
 
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -19,7 +22,22 @@ function playMagicTone(type) {
   osc.connect(gain);
   gain.connect(audioCtx.destination);
 
-  if (type === "correct") {
+  if (type === "tick") {
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(660, now);
+    gain.gain.setValueAtTime(0.12, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+    osc.start(now);
+    osc.stop(now + 0.15);
+  } else if (type === "go") {
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(880, now);
+    osc.frequency.setValueAtTime(1174.66, now + 0.08);
+    gain.gain.setValueAtTime(0.2, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+    osc.start(now);
+    osc.stop(now + 0.35);
+  } else if (type === "correct") {
     osc.type = "triangle";
     osc.frequency.setValueAtTime(523.25, now);
     osc.frequency.setValueAtTime(659.25, now + 0.08);
@@ -58,7 +76,97 @@ function toggleSound() {
   document.getElementById("btn-sound").textContent = soundEnabled ? "🔊" : "🔇";
 }
 
-// Jejak Sparkle Kursor Emas
+// ==========================================
+// 1. EVENT COUNTDOWN GATE (BEFORE OPENING)
+// ==========================================
+function initEventGate() {
+  const targetTime = new Date(GAME_CONFIG.EVENT_OPEN_DATE).getTime();
+  const isBypassed = sessionStorage.getItem("kyeomwarts_gate_bypass") === "true";
+
+  if (isNaN(targetTime) || Date.now() >= targetTime || isBypassed) {
+    openCastleGate();
+    return;
+  }
+
+  document.getElementById("screen-start").classList.add("hidden");
+  document.getElementById("screen-gate").classList.remove("hidden");
+
+  function updateGateClock() {
+    const diff = targetTime - Date.now();
+    if (diff <= 0) {
+      clearInterval(gateInterval);
+      playMagicTone("win");
+      openCastleGate();
+      return;
+    }
+
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+    const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+    const mins = Math.floor((diff / 1000 / 60) % 60);
+    const secs = Math.floor((diff / 1000) % 60);
+
+    document.getElementById("cd-days").textContent = String(days).padStart(2, "0");
+    document.getElementById("cd-hours").textContent = String(hours).padStart(2, "0");
+    document.getElementById("cd-mins").textContent = String(mins).padStart(2, "0");
+    document.getElementById("cd-secs").textContent = String(secs).padStart(2, "0");
+  }
+
+  updateGateClock();
+  gateInterval = setInterval(updateGateClock, 1000);
+}
+
+function openCastleGate() {
+  document.getElementById("screen-gate").classList.add("hidden");
+  document.getElementById("screen-start").classList.remove("hidden");
+}
+
+function bypassGatePrompt() {
+  const pin = prompt("Enter Host Spell Code to unlock the gate for testing:");
+  if (pin === GAME_CONFIG.HOST_PIN) {
+    clearInterval(gateInterval);
+    sessionStorage.setItem("kyeomwarts_gate_bypass", "true");
+    openCastleGate();
+  } else if (pin !== null) {
+    alert("Incorrect spell code!");
+  }
+}
+
+window.addEventListener("DOMContentLoaded", initEventGate);
+
+// ==========================================
+// 2. 3-2-1 COUNTDOWN BEFORE FIRST QUESTION
+// ==========================================
+function beginPreGameCountdown() {
+  document.getElementById("screen-start").classList.add("hidden");
+  document.getElementById("screen-result").classList.add("hidden");
+  document.getElementById("screen-ready").classList.remove("hidden");
+
+  const numEl = document.getElementById("ready-number");
+  const subEl = document.getElementById("ready-subtitle");
+  let count = 3;
+
+  numEl.textContent = count;
+  subEl.textContent = "The first spell is about to appear!";
+  playMagicTone("tick");
+
+  const readyTimer = setInterval(() => {
+    count--;
+    if (count > 0) {
+      numEl.textContent = count;
+      playMagicTone("tick");
+    } else if (count === 0) {
+      numEl.textContent = "GO!";
+      subEl.textContent = "Fighting Hae! ⚔️✨";
+      playMagicTone("go");
+    } else {
+      clearInterval(readyTimer);
+      document.getElementById("screen-ready").classList.add("hidden");
+      startQuiz();
+    }
+  }, 850);
+}
+
+// Golden Sparkle Cursor Trail
 let lastSparkle = 0;
 document.addEventListener("mousemove", (e) => {
   const now = Date.now();
@@ -79,24 +187,14 @@ function selectHouse(name, icon, btnEl) {
   btnEl.classList.add("house-selected");
 }
 
-function getShopeeLink() {
-  const custom = localStorage.getItem("kyeomwarts_shopee_link");
-  if (custom) return custom;
-  try {
-    return atob(GAME_CONFIG.ENCODED_SHOPEE_LINK);
-  } catch (e) {
-    return "https://shopee.co.id/";
-  }
-}
-
 function startQuiz() {
   currentIdx = 0;
   score = 0;
   streak = 0;
   answered = false;
+  quizFailed = false;
+  quizStartTime = Date.now();
 
-  document.getElementById("screen-start").classList.add("hidden");
-  document.getElementById("screen-result").classList.add("hidden");
   document.getElementById("screen-quiz").classList.remove("hidden");
   document.getElementById("q-total").textContent = QUESTIONS_DATA.length;
 
@@ -135,6 +233,7 @@ function updateTimerUI() {
 function handleTimeout() {
   if (answered) return;
   answered = true;
+  quizFailed = true;
   streak = 0;
   updateStreakUI();
   playMagicTone("wrong");
@@ -148,9 +247,12 @@ function handleTimeout() {
 
   const feedbackBox = document.getElementById("feedback-box");
   feedbackBox.className = "p-4 rounded-2xl mb-5 text-sm leading-relaxed border bg-red-900/50 border-amber-400/50 text-amber-100 animate-shake";
-  feedbackBox.innerHTML = `<strong>⏳ Waktu Mantra Habis!</strong> ${q.fact}`;
+  feedbackBox.innerHTML = `<strong>⏳ Time's Up!</strong> ${q.fact}`;
   feedbackBox.classList.remove("hidden");
-  document.getElementById("btn-next").classList.remove("hidden");
+
+  const btnNext = document.getElementById("btn-next");
+  btnNext.textContent = "See Trial Result ✨";
+  btnNext.classList.remove("hidden");
 }
 
 function updateStreakUI() {
@@ -177,7 +279,7 @@ function renderQuestion() {
 
   const btnNext = document.getElementById("btn-next");
   btnNext.classList.add("hidden");
-  btnNext.textContent = currentIdx === QUESTIONS_DATA.length - 1 ? "Lihat Hasil Ujian ✨" : "Lanjut ke Mantra Berikutnya →";
+  btnNext.textContent = currentIdx === QUESTIONS_DATA.length - 1 ? "See Trial Result ✨" : "Next Trial →";
 
   const container = document.getElementById("options-container");
   container.innerHTML = "";
@@ -207,6 +309,7 @@ function selectAnswer(selectedIdx, selectedBtn) {
   const q = QUESTIONS_DATA[currentIdx];
   const allBtns = document.querySelectorAll("#options-container button");
   const feedbackBox = document.getElementById("feedback-box");
+  const btnNext = document.getElementById("btn-next");
 
   allBtns.forEach((btn, idx) => {
     btn.disabled = true;
@@ -219,21 +322,28 @@ function selectAnswer(selectedIdx, selectedBtn) {
     playMagicTone("correct");
     document.getElementById("live-score").textContent = score;
     feedbackBox.className = "p-4 rounded-2xl mb-5 text-sm leading-relaxed border bg-emerald-900/45 border-emerald-400/60 text-emerald-100";
-    feedbackBox.innerHTML = `<strong>✨ Mantra Berhasil!</strong> ${q.fact}`;
+    feedbackBox.innerHTML = `<strong>✨ Spell Succeeded!</strong> ${q.fact}`;
   } else {
+    quizFailed = true;
     streak = 0;
     playMagicTone("wrong");
     selectedBtn.classList.add("option-wrong");
     feedbackBox.className = "p-4 rounded-2xl mb-5 text-sm leading-relaxed border bg-red-900/50 border-amber-400/50 text-amber-100 animate-shake";
-    feedbackBox.innerHTML = `<strong>💥 Mantra Melenceng!</strong> ${q.fact}`;
+    feedbackBox.innerHTML = `<strong>💥 Spell Missed!</strong> ${q.fact}`;
+    btnNext.textContent = "See Trial Result ✨";
   }
 
   updateStreakUI();
   feedbackBox.classList.remove("hidden");
-  document.getElementById("btn-next").classList.remove("hidden");
+  btnNext.classList.remove("hidden");
 }
 
 function nextQuestion() {
+  if (quizFailed) {
+    showResult();
+    return;
+  }
+
   currentIdx++;
   if (currentIdx < QUESTIONS_DATA.length) {
     renderQuestion();
@@ -242,24 +352,26 @@ function nextQuestion() {
   }
 }
 
-function showResult() {
+async function showResult() {
   clearInterval(timerInterval);
   document.getElementById("screen-quiz").classList.add("hidden");
   document.getElementById("screen-result").classList.remove("hidden");
 
   const nameInput = document.getElementById("player-name").value.trim();
   const playerName = nameInput || "Carat 218";
+  const totalTimeSec = parseFloat(((Date.now() - quizStartTime) / 1000).toFixed(1));
+
+  // Simpan skor ke Google Sheets
+  await saveToLeaderboard(playerName, selectedHouse, score, totalTimeSec);
 
   if (score === QUESTIONS_DATA.length) {
     playMagicTone("win");
     document.getElementById("result-perfect").classList.remove("hidden");
     document.getElementById("result-fail").classList.add("hidden");
     document.getElementById("winner-name").textContent = playerName;
-    document.getElementById("winner-house").textContent = `${selectedHouse.icon} ${selectedHouse.name}`;
+    document.getElementById("winner-house").textContent = `${selectedHouse.icon ? selectedHouse.icon + " " : ""}${selectedHouse.name}`;
 
-    const shopeeLink = getShopeeLink();
-    document.getElementById("shopee-claim-btn").href = shopeeLink;
-
+    await renderLeaderboard("result-leaderboard-list");
     launchConfetti();
   } else {
     document.getElementById("result-perfect").classList.add("hidden");
@@ -271,75 +383,6 @@ function showResult() {
 function restartQuiz() {
   document.getElementById("screen-result").classList.add("hidden");
   document.getElementById("screen-start").classList.remove("hidden");
-}
-
-function copyShopeeLink() {
-  navigator.clipboard.writeText(getShopeeLink()).then(() => {
-    alert("Link hadiah Shopee berhasil disalin! 🛍️✨");
-  });
-}
-
-function downloadCertificate() {
-  const canvas = document.getElementById("cert-canvas");
-  const ctx = canvas.getContext("2d");
-  const playerName = document.getElementById("player-name").value.trim() || "Carat 218";
-
-  const grad = ctx.createLinearGradient(0, 0, 900, 560);
-  grad.addColorStop(0, "#6e0404");
-  grad.addColorStop(1, "#2a0101");
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 900, 560);
-
-  ctx.save();
-  ctx.strokeStyle = "rgba(246, 185, 30, 0.08)";
-  ctx.lineWidth = 22;
-  for (let i = -560; i < 900; i += 65) {
-    ctx.beginPath();
-    ctx.moveTo(i, 0);
-    ctx.lineTo(i + 560, 560);
-    ctx.stroke();
-  }
-  ctx.restore();
-
-  ctx.strokeStyle = "#f6b91e";
-  ctx.lineWidth = 7;
-  ctx.strokeRect(24, 24, 852, 512);
-  ctx.lineWidth = 2;
-  ctx.strokeRect(38, 38, 824, 484);
-
-  ctx.fillStyle = "#ffcf48";
-  ctx.font = "bold 20px Georgia, serif";
-  ctx.textAlign = "center";
-  ctx.fillText("KYEOMWARTS • DOKYEOM MAGICAL BIRTHDAY", 450, 95);
-
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "bold 38px Georgia, serif";
-  ctx.fillText("SERTIFIKAT PENYIHIR AGUNG", 450, 152);
-
-  ctx.fillStyle = "#fde68a";
-  ctx.font = "18px sans-serif";
-  ctx.fillText("Diberikan dengan penuh kebanggaan kepada:", 450, 208);
-
-  ctx.fillStyle = "#f6b91e";
-  ctx.font = "bold 46px Georgia, serif";
-  ctx.fillText(playerName, 450, 275);
-
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "bold 22px sans-serif";
-  ctx.fillText(`Asrama ${selectedHouse.name} • Skor Sempurna 10/10`, 450, 330);
-
-  ctx.fillStyle = "#fef3c7";
-  ctx.font = "italic 17px Georgia, serif";
-  ctx.fillText("“Brave Hearts, Bright Smile, Celebrating Our Dokyeom”", 450, 385);
-
-  ctx.fillStyle = "#f6b91e";
-  ctx.font = "bold 21px Georgia, serif";
-  ctx.fillText("Kepala Sekolah Dokyeom 🦉⚔️", 450, 468);
-
-  const link = document.createElement("a");
-  link.download = `Sertifikat-Kyeomwarts-${playerName.replace(/\s+/g, "-")}.png`;
-  link.href = canvas.toDataURL("image/png");
-  link.click();
 }
 
 function launchConfetti() {
@@ -356,43 +399,131 @@ function launchConfetti() {
   }
 }
 
-// Modal Pengaturan
-function openSettingsModal() {
-  document.getElementById("settings-modal").classList.remove("hidden");
-  document.getElementById("pin-section").classList.remove("hidden");
-  document.getElementById("link-editor-section").classList.add("hidden");
-  document.getElementById("pin-error").classList.add("hidden");
-  document.getElementById("host-pin-input").value = "";
+// ==========================================
+// 3. KYEOMWARTS GLOBAL LEADERBOARD
+// ==========================================
+function formatShortDate(rawDate) {
+  if (!rawDate) return "";
+  const parsed = new Date(rawDate);
+  if (!isNaN(parsed.getTime())) {
+    const datePart = parsed.toLocaleDateString("en-GB", {
+      day: "2-digit",
+      month: "short"
+    });
+    const timePart = parsed.toLocaleTimeString("en-GB", {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false
+    });
+    return `${datePart}, ${timePart}`;
+  }
+  return String(rawDate);
 }
 
-function closeSettingsModal() {
-  document.getElementById("settings-modal").classList.add("hidden");
-}
-
-function verifyPin() {
-  const entered = document.getElementById("host-pin-input").value.trim();
-  if (entered === GAME_CONFIG.HOST_PIN) {
-    document.getElementById("pin-section").classList.add("hidden");
-    document.getElementById("link-editor-section").classList.remove("hidden");
-    const currentUrl = getShopeeLink();
-    document.getElementById("shopee-url-input").value = currentUrl;
-    document.getElementById("encoded-output").value = btoa(currentUrl);
-  } else {
-    document.getElementById("pin-error").classList.remove("hidden");
+async function getLeaderboard() {
+  try {
+    const res = await fetch(GAME_CONFIG.LEADERBOARD_API_URL);
+    if (!res.ok) throw new Error("Network error");
+    return await res.json();
+  } catch (e) {
+    console.error("Failed to fetch leaderboard:", e);
+    return [];
   }
 }
 
-function saveShopeeSettings() {
-  const newUrl = document.getElementById("shopee-url-input").value.trim();
-  if (!newUrl) return alert("Masukkan URL Shopee yang valid!");
-  localStorage.setItem("kyeomwarts_shopee_link", newUrl);
-  document.getElementById("encoded-output").value = btoa(newUrl);
-  alert("Tersimpan! Salin kode Base64 di atas ke variabel ENCODED_SHOPEE_LINK di file js/config.js sebelum push ke GitHub ✨");
+async function saveToLeaderboard(name, house, finalScore, durationSec) {
+  const payload = {
+    name,
+    houseName: house.name,
+    score: finalScore,
+    time: durationSec,
+    date: new Date().toISOString()
+  };
+
+  try {
+    await fetch(GAME_CONFIG.LEADERBOARD_API_URL, {
+      method: "POST",
+      mode: "no-cors", // Penting untuk menghindari blokir CORS dari Apps Script
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+  } catch (e) {
+    console.error("Failed to save score:", e);
+  }
 }
 
-function copyEncodedLink() {
-  const code = document.getElementById("encoded-output").value;
-  navigator.clipboard.writeText(code).then(() => {
-    alert("Kode Base64 berhasil disalin!");
-  });
+async function renderLeaderboard(targetId = "leaderboard-list") {
+  const container = document.getElementById(targetId);
+  if (!container) return;
+
+  container.innerHTML = `
+    <div class="text-center py-6 text-xs text-amber-200/80 animate-pulse">
+      Loading global leaderboard... ✨
+    </div>
+  `;
+
+  const list = await getLeaderboard();
+
+  if (list.length === 0) {
+    container.innerHTML = `
+      <div class="text-center py-6 text-xs text-amber-100/70">
+        No wizards have completed the trial yet. Be the first! 🦉✨
+      </div>
+    `;
+    return;
+  }
+
+  const medals = ["🥇", "🥈", "🥉"];
+  container.innerHTML = list.map((entry, idx) => {
+    const rankBadge = medals[idx] || `#${idx + 1}`;
+    const isTop3 = idx < 3;
+    return `
+      <div class="flex items-center justify-between gap-3 p-3 rounded-xl border ${
+        isTop3 ? "bg-amber-500/15 border-amber-400/50" : "bg-black/45 border-amber-400/20"
+      }">
+        <div class="flex items-center gap-3 min-w-0">
+          <span class="w-7 text-center font-bold text-amber-300 shrink-0 text-sm">${rankBadge}</span>
+          <div class="min-w-0">
+            <div class="text-sm font-bold text-white truncate">${entry.name}</div>
+            <div class="text-[11px] text-amber-200/80">${entry.houseIcon ? entry.houseIcon + " " : ""}${entry.houseName} • ${formatShortDate(entry.date)}</div>
+          </div>
+        </div>
+        <div class="text-right shrink-0">
+          <div class="text-sm font-black ${entry.score === QUESTIONS_DATA.length ? "text-emerald-300" : "text-amber-300"}">${entry.score}/${QUESTIONS_DATA.length}</div>
+          <div class="text-[11px] text-amber-100/70">⏱️ ${entry.time}s</div>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function openLeaderboardModal() {
+  document.getElementById("leaderboard-modal").classList.remove("hidden");
+  renderLeaderboard("leaderboard-list");
+}
+
+function closeLeaderboardModal() {
+  document.getElementById("leaderboard-modal").classList.add("hidden");
+}
+
+async function clearLeaderboardPrompt() {
+  const pin = prompt("Enter Host Spell Code to reset the Leaderboard:");
+  if (pin === GAME_CONFIG.HOST_PIN) {
+    if (confirm("Are you sure you want to delete all Leaderboard data?")) {
+      await fetch(GAME_CONFIG.LEADERBOARD_API_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "reset" })
+      });
+      setTimeout(() => {
+        renderLeaderboard("leaderboard-list");
+        renderLeaderboard("result-leaderboard-list");
+      }, 1000);
+      alert("Leaderboard has been reset!");
+    }
+  } else if (pin !== null) {
+    alert("Incorrect spell code!");
+  }
 }

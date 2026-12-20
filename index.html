@@ -23,20 +23,24 @@
   <!-- Top Navbar -->
   <header class="relative z-10 w-full max-w-4xl mx-auto px-4 pt-5 pb-2 flex items-center justify-between">
     <div class="flex items-center gap-2.5">
-      <span class="text-2xl drop-shadow">🦉</span>
       <div>
         <h1 class="font-hp-title text-xl sm:text-2xl tracking-wide hp-gold-stroke">Kyeomwarts</h1>
         <p class="font-hp-sub text-[10px] sm:text-xs text-amber-300 tracking-wider">Dokyeom Magical Birthday</p>
       </div>
+     <img
+        src="https://lh3.googleusercontent.com/d/1IlmlhwLX0KCAQOCGAbC1aqSt_xuO89zo"
+        alt="Chibi Dokyeom"
+        class="w-10 h-10 sm:w-12 sm:h-12 object-contain drop-shadow -ml-5"
+      />
     </div>
 
     <div class="flex items-center gap-2">
+      <button onclick="openLeaderboardModal()" title="Leaderboard Penyihir" class="text-xs sm:text-sm px-3.5 py-2 rounded-full border border-amber-400/50 bg-black/40 hover:bg-amber-400/20 text-amber-300 transition flex items-center gap-1.5 cursor-pointer">
+        <span>🏆</span>
+        <span class="hidden sm:inline">Leaderboard</span>
+      </button>
       <button id="btn-sound" onclick="toggleSound()" title="Suara Efek Sihir" class="text-xs sm:text-sm px-3 py-2 rounded-full border border-amber-400/50 bg-black/40 hover:bg-amber-400/20 text-amber-300 transition cursor-pointer">
         🔊
-      </button>
-      <button onclick="openSettingsModal()" class="text-xs sm:text-sm px-3.5 py-2 rounded-full border border-amber-400/50 bg-black/40 hover:bg-amber-400/20 text-amber-300 transition flex items-center gap-1.5 cursor-pointer">
-        <span>⚙️</span>
-        <span class="hidden sm:inline">Atur Hadiah</span>
       </button>
     </div>
   </header>
@@ -45,10 +49,52 @@
   <main class="relative z-10 flex-1 flex items-center justify-center px-4 py-5">
     <div class="w-full max-w-2xl">
 
+      <!-- SCREEN 0: EVENT COUNTDOWN GATE (BEFORE OPENING) -->
+      <section id="screen-gate" class="hidden gryffindor-card rounded-3xl p-6 sm:p-10 text-center">
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-black/45 border border-amber-400/50 text-amber-300 text-xs font-bold tracking-wider mb-4">
+          CASTLE GATES ARE STILL LOCKED
+        </div>
+
+        <h2 class="font-hp-title text-2xl sm:text-4xl font-black hp-gold-stroke mb-2">
+          Kyeomwarts Opens Soon!
+        </h2>
+        <p class="font-hp-sub text-xs sm:text-base font-bold hp-sub-stroke mb-4">
+          Brave Hearts, Bright Smile, Celebrating Our Dokyeom
+        </p>
+
+        <p class="text-amber-50/85 text-xs sm:text-sm max-w-md mx-auto mb-6 leading-relaxed">
+          The Dokyeom Magical Birthday Trial and the special freebies will Begin on <strong class="text-amber-300">February 18, 2027</strong> at <strong class="text-amber-300">21:00 WIB</strong>.
+        </p>
+
+        <!-- Countdown Boxes: Days, Hours, Minutes, Seconds -->
+        <div class="grid grid-cols-4 gap-2.5 sm:gap-4 max-w-md mx-auto mb-7">
+          <div class="p-3 sm:p-4 rounded-2xl bg-black/55 border border-amber-400/50">
+            <div id="cd-days" class="font-hp-title text-2xl sm:text-3xl font-black text-amber-300">00</div>
+            <div class="text-[10px] sm:text-xs uppercase tracking-wider text-amber-100/75 mt-1">Days</div>
+          </div>
+          <div class="p-3 sm:p-4 rounded-2xl bg-black/55 border border-amber-400/50">
+            <div id="cd-hours" class="font-hp-title text-2xl sm:text-3xl font-black text-amber-300">00</div>
+            <div class="text-[10px] sm:text-xs uppercase tracking-wider text-amber-100/75 mt-1">Hours</div>
+          </div>
+          <div class="p-3 sm:p-4 rounded-2xl bg-black/55 border border-amber-400/50">
+            <div id="cd-mins" class="font-hp-title text-2xl sm:text-3xl font-black text-amber-300">00</div>
+            <div class="text-[10px] sm:text-xs uppercase tracking-wider text-amber-100/75 mt-1">Mins</div>
+          </div>
+          <div class="p-3 sm:p-4 rounded-2xl bg-black/55 border border-amber-400/50">
+            <div id="cd-secs" class="font-hp-title text-2xl sm:text-3xl font-black text-amber-300">00</div>
+            <div class="text-[10px] sm:text-xs uppercase tracking-wider text-amber-100/75 mt-1">Secs</div>
+          </div>
+        </div>
+
+        <button onclick="bypassGatePrompt()" class="text-xs text-amber-300/75 hover:text-amber-200 underline cursor-pointer">
+          🔑 Host Mode
+        </button>
+      </section>
+
       <!-- SCREEN 1: WELCOME & SORTING HOUSE -->
       <section id="screen-start" class="gryffindor-card rounded-3xl p-6 sm:p-9 text-center relative overflow-hidden">
         <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-black/45 border border-amber-400/50 text-amber-300 text-xs font-bold tracking-wider mb-4">
-          <span>🦉</span> KYEOMWARTS • EDISI 218
+          SPECIAL BIRTHDAY QUIZ
         </div>
 
         <h2 class="font-hp-title text-3xl sm:text-5xl font-black hp-gold-stroke mb-1 tracking-wide">
@@ -59,51 +105,64 @@
         </p>
 
         <p class="text-amber-50/90 text-xs sm:text-sm leading-relaxed max-w-xl mx-auto mb-6">
-          Selamat datang di perayaan <strong>Dokyeom Magical Birthday</strong>! Taklukkan <strong>10 Mantra Ujian</strong> sebelum waktu habis. 
-          Penyihir dengan skor sempurna berhak membuka peti harta karun!
+          Welcome to the <strong>Dokyeom Magical Birthday</strong> celebration! Conquer <strong>10 Magical Trials</strong> before time runs out. 
+          The <strong>10 fastest wizards</strong> to achieve a perfect score of <span class="text-amber-300 font-bold underline decoration-amber-400">10/10</span> will receive <strong>special freebies</strong>!
         </p>
 
         <!-- Step 1: Nama Penyihir -->
         <div class="max-w-md mx-auto mb-5 text-left">
           <label for="player-name" class="block text-xs uppercase tracking-wider text-amber-300 mb-1.5 font-bold">
-            Penyihir Muda, Siapa Namamu:
+            1. Username (X) :
           </label>
           <input 
             type="text" 
             id="player-name" 
-            placeholder="Ketik namamu di sini..." 
+            placeholder="Write your username ..." 
             class="w-full px-4 py-2.5 rounded-xl bg-black/55 border border-amber-400/50 text-amber-50 placeholder-amber-200/40 focus:outline-none focus:border-amber-300 text-sm"
           />
         </div>
 
-        <!-- Step 2: Pilih Asrama Kyeomwarts -->
+        <!-- Step 2: Choose Your Kyeomwarts House -->
         <div class="max-w-md mx-auto mb-7 text-left">
           <label class="block text-xs uppercase tracking-wider text-amber-300 mb-2 font-bold">
-            Pilih Asrama Kyeomwarts:
+            2. Choose Your Kyeomwarts House:
           </label>
           <div class="grid grid-cols-2 gap-2.5" id="house-selector">
-            <button type="button" onclick="selectHouse('Gryffinkyeom', '🦁', this)" class="house-card house-selected p-3 rounded-xl text-left cursor-pointer">
-              <div class="text-base mb-0.5">🦁 <strong class="text-amber-300 text-xs sm:text-sm">Gryffinkyeom</strong></div>
-              <div class="text-[11px] text-amber-100/75">Brave Hearts & Raja Arthur</div>
+            <button type="button" onclick="selectHouse('Gryffinkyeom', '', this)" class="house-card house-selected p-3 rounded-xl text-left cursor-pointer">
+              <div class="text-base mb-0.5"><strong class="text-amber-300 text-xs sm:text-sm">Gryffinkyeom</strong></div>
+              <div class="text-[11px] text-amber-100/75">King Arthur Brave Hearts</div>
             </button>
-            <button type="button" onclick="selectHouse('Pizza Haven', '🍕', this)" class="house-card p-3 rounded-xl text-left cursor-pointer">
-              <div class="text-base mb-0.5">🍕 <strong class="text-amber-300 text-xs sm:text-sm">Pizza Haven</strong></div>
-              <div class="text-[11px] text-amber-100/75">Pesta Kuliner Dapur Kastil</div>
+            <button type="button" onclick="selectHouse('Pizza Haven', '', this)" class="house-card p-3 rounded-xl text-left cursor-pointer">
+              <div class="text-base mb-0.5"><strong class="text-amber-300 text-xs sm:text-sm">Pizza Haven</strong></div>
+              <div class="text-[11px] text-amber-100/75">Castle Kitchen Feast</div>
             </button>
-            <button type="button" onclick="selectHouse('Sunshine 218', '🐶', this)" class="house-card p-3 rounded-xl text-left cursor-pointer">
-              <div class="text-base mb-0.5">🐶 <strong class="text-amber-300 text-xs sm:text-sm">Sunshine 218</strong></div>
+            <button type="button" onclick="selectHouse('Sunshine 218', '', this)" class="house-card p-3 rounded-xl text-left cursor-pointer">
+              <div class="text-base mb-0.5"><strong class="text-amber-300 text-xs sm:text-sm">Sunshine 218</strong></div>
               <div class="text-[11px] text-amber-100/75">Bright Smile Golden Retriever</div>
             </button>
-            <button type="button" onclick="selectHouse('BSS Energy', '⚡', this)" class="house-card p-3 rounded-xl text-left cursor-pointer">
-              <div class="text-base mb-0.5">⚡ <strong class="text-amber-300 text-xs sm:text-sm">BSS Energy</strong></div>
-              <div class="text-[11px] text-amber-100/75">Mantra Semangat Fighting Hae!</div>
+            <button type="button" onclick="selectHouse('BSS Energy', '', this)" class="house-card p-3 rounded-xl text-left cursor-pointer">
+              <div class="text-base mb-0.5"><strong class="text-amber-300 text-xs sm:text-sm">BSS Energy</strong></div>
+              <div class="text-[11px] text-amber-100/75">Spirit Spell Fighting Hae! </div>
             </button>
           </div>
         </div>
 
-        <button onclick="startQuiz()" class="btn-gryffindor px-8 py-3.5 rounded-2xl text-base inline-flex items-center gap-2 cursor-pointer">
-          <span>✨ Mulai Ujian Sihir</span>
+        <button onclick="beginPreGameCountdown()" class="btn-gryffindor px-8 py-3.5 rounded-2xl text-base inline-flex items-center gap-2 cursor-pointer">
+          <span>Start Quiz</span>
         </button>
+      </section>
+
+      <!-- SCREEN 1.5: 3-2-1 COUNTDOWN BEFORE GAME STARTS -->
+      <section id="screen-ready" class="hidden gryffindor-card rounded-3xl p-8 sm:p-12 text-center">
+        <div class="text-xs uppercase tracking-widest text-amber-300 font-bold mb-3">
+          🪄 Ready Your Wand...
+        </div>
+        <div id="ready-number" class="font-hp-title text-7xl sm:text-8xl font-black hp-gold-stroke my-4 animate-bounce">
+          3
+        </div>
+        <p id="ready-subtitle" class="text-amber-100/90 text-sm sm:text-base font-medium">
+          The first spell is about to appear!
+        </p>
       </section>
 
       <!-- SCREEN 2: QUIZ GAMEPLAY -->
@@ -111,7 +170,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm mb-3">
           <div class="flex items-center gap-2">
             <span class="px-3 py-1 rounded-full bg-black/50 text-amber-300 font-bold border border-amber-400/45">
-              Mantra <span id="q-current">1</span>/<span id="q-total">10</span>
+              Question <span id="q-current">1</span>/<span id="q-total">10</span>
             </span>
             <span id="streak-badge" class="hidden px-2.5 py-1 rounded-full bg-amber-500/25 text-amber-200 border border-amber-300/60 font-bold text-xs">
               🔥 2x Streak!
@@ -120,10 +179,10 @@
 
           <div class="flex items-center gap-3">
             <span class="text-amber-100">
-              Benar: <strong id="live-score" class="text-emerald-300">0</strong>
+              Correct: <strong id="live-score" class="text-emerald-300">0</strong>
             </span>
             <span id="timer-pill" class="px-3 py-1 rounded-full bg-black/55 border border-amber-400/50 text-amber-300 font-bold">
-              ⏳ <span id="time-left">15</span>d
+              ⏳ <span id="time-left">15</span>s
             </span>
           </div>
         </div>
@@ -134,10 +193,10 @@
 
         <div class="mb-6">
           <div id="q-house" class="text-xs uppercase tracking-widest text-amber-300/90 font-bold mb-1.5">
-            🏰 Asrama Gryffinkyeom
+            🏰 House Kyeomwarts
           </div>
           <h3 id="q-text" class="text-lg sm:text-xl font-bold text-white leading-relaxed">
-            Memuat pertanyaan...
+            Loading question...
           </h3>
         </div>
 
@@ -147,7 +206,7 @@
 
         <div class="flex justify-end">
           <button id="btn-next" onclick="nextQuestion()" class="hidden btn-gryffindor px-6 py-2.5 rounded-xl text-sm cursor-pointer">
-            Lanjut ke Mantra Berikutnya →
+            Next Trial →
           </button>
         </div>
       </section>
@@ -155,108 +214,76 @@
       <!-- SCREEN 3: RESULT -->
       <section id="screen-result" class="hidden gryffindor-card rounded-3xl p-6 sm:p-9 text-center">
         <div id="result-perfect" class="hidden">
-          <div class="text-5xl mb-2 animate-float">👑🦉✨</div>
           <div class="inline-block px-4 py-1 rounded-full bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 text-xs font-bold tracking-wider uppercase mb-3">
-            LULUS SEMPURNA • SKOR 10/10
+            PERFECT SCORE • 10/10
           </div>
           <h2 class="font-hp-title text-2xl sm:text-4xl font-black hp-gold-stroke mb-2">
-            Penyihir Agung Kyeomwarts!
+            Grand Wizard of Kyeomwarts!
           </h2>
           <p class="text-amber-50/90 text-xs sm:text-sm mb-5 max-w-lg mx-auto">
-            Selamat, <strong id="winner-name" class="text-amber-300">Carat</strong> dari Asrama <strong id="winner-house" class="text-amber-200">Gryffinkyeom</strong>! Kepala Sekolah Dokyeom sangat bangga padamu!
+            Congratulations, <strong id="winner-name" class="text-amber-300">Carat</strong> of House <strong id="winner-house" class="text-amber-200">Gryffinkyeom</strong>! Headmaster Dokyeom is so proud of you!
           </p>
 
-          <div class="p-5 rounded-2xl bg-gradient-to-br from-amber-500/25 via-red-900/40 to-black/60 border-2 border-amber-400 max-w-md mx-auto mb-5 shadow-xl">
-            <div class="text-xs uppercase tracking-widest text-amber-300 font-bold mb-1">
-              🎁 Peti Harta Karun Terbuka
-            </div>
-            <p class="text-xs text-amber-100/85 mb-3.5">
-              Klik tombol di bawah ini untuk mengklaim hadiah Dokyeom Magical Birthday di Shopee:
-            </p>
-            <a id="shopee-claim-btn" href="#" target="_blank" rel="noopener noreferrer" class="btn-gryffindor w-full py-3.5 px-6 rounded-xl text-sm sm:text-base inline-flex items-center justify-center gap-2">
-              <span>🛍️ Klaim Hadiah Shopee Sekarang</span>
-            </a>
-            <div class="mt-2.5 flex items-center justify-center gap-2 text-xs text-amber-300">
-              <button onclick="copyShopeeLink()" class="underline hover:text-white cursor-pointer">📋 Salin Link Hadiah</button>
-            </div>
+          <!-- Leaderboard Langsung Tampil di Sini -->
+          <div class="p-4 sm:p-5 rounded-2xl bg-black/50 border border-amber-400/50 max-w-md mx-auto mb-5 text-left">
+            <h3 class="font-hp-sub text-sm sm:text-base font-bold text-amber-300 mb-3 text-center">
+              🏆 Kyeomwarts Leaderboard
+            </h3>
+            <div id="result-leaderboard-list" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
           </div>
-
-          <div class="mb-5">
-            <button onclick="downloadCertificate()" class="px-5 py-2.5 rounded-xl bg-black/50 border border-amber-400/60 hover:bg-amber-400/20 text-amber-200 text-xs sm:text-sm font-semibold transition inline-flex items-center gap-2 cursor-pointer">
-              <span>📜 Unduh Sertifikat Kelulusan (PNG)</span>
+        </div>
+        
+        <div id="result-fail" class="hidden">
+          <div class="inline-block px-4 py-1 rounded-full bg-red-500/25 border border-amber-400/50 text-amber-200 text-xs font-bold tracking-wider uppercase mb-3">
+            NOT PERFECT • SCORE <span id="final-score-text">0</span>/10
+          </div>
+          <h2 class="font-hp-title text-2xl sm:text-3xl font-bold hp-gold-stroke mb-3">
+            Almost There, Young Wizard!
+          </h2>
+          <p class="text-amber-100/90 text-xs sm:text-sm mb-6 max-w-md mx-auto leading-relaxed">
+            "Salanghae~ don't give up!"<br>
+            The special reward chest only unlocks if all <strong>10/10 questions</strong> are answered correctly in time. Give it another try!
+          </p>
+          <div class="mb-5 flex flex-wrap items-center justify-center gap-2.5">
+            <button onclick="openLeaderboardModal()" class="px-5 py-2.5 rounded-xl bg-black/50 border border-amber-400/60 hover:bg-amber-400/20 text-amber-200 text-xs sm:text-sm font-semibold transition inline-flex items-center gap-2 cursor-pointer">
+              <span>🏆 View Leaderboard</span>
             </button>
           </div>
         </div>
 
-        <div id="result-fail" class="hidden">
-          <div class="text-5xl mb-3">🐶💦📜</div>
-          <div class="inline-block px-4 py-1 rounded-full bg-red-500/25 border border-amber-400/50 text-amber-200 text-xs font-bold tracking-wider uppercase mb-3">
-            BELUM SEMPURNA • SKOR <span id="final-score-text">0</span>/10
-          </div>
-          <h2 class="font-hp-title text-2xl sm:text-3xl font-bold hp-gold-stroke mb-3">
-            Hampir Berhasil, Penyihir Muda!
-          </h2>
-          <p class="text-amber-100/90 text-xs sm:text-sm mb-6 max-w-md mx-auto leading-relaxed">
-            "Salanghae~ jangan menyerah ya, Fighting Hae!" — Dokyeom 💛<br>
-            Peti hadiah Shopee hanya terbuka jika semua <strong>10/10 mantra</strong> berhasil dijawab tepat waktu. Yuk coba lagi!
-          </p>
-        </div>
-
         <button onclick="restartQuiz()" class="px-6 py-2.5 rounded-xl border border-amber-400/60 bg-black/40 text-amber-300 hover:bg-amber-400/20 text-xs sm:text-sm font-semibold transition cursor-pointer">
-          🔄 Ulangi Ujian Kyeomwarts
+          🔄 Retake Kyeomwarts quiz
         </button>
       </section>
 
     </div>
   </main>
 
-  <canvas id="cert-canvas" width="900" height="560" class="hidden"></canvas>
-
   <footer class="relative z-10 text-center py-4 px-4 text-xs text-amber-200/80 font-medium">
-   &copy; 2027 kyeomevrsee made with 💛 for dokyeom.
+    Dokyeom Magical Birthday 2027 • Made with ❤️ by Kyeomevrsee  
   </footer>
 
-  <!-- MODAL PENGATURAN LINK SHOPEE -->
-  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="gryffindor-card rounded-2xl max-w-md w-full p-6 relative">
-      <button onclick="closeSettingsModal()" class="absolute top-4 right-4 text-amber-200 hover:text-white text-lg cursor-pointer">✕</button>
+  <!-- MODAL LEADERBOARD -->
+  <div id="leaderboard-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="gryffindor-card rounded-2xl max-w-lg w-full p-6 relative">
+      <button onclick="closeLeaderboardModal()" class="absolute top-4 right-4 text-amber-200 hover:text-white text-lg cursor-pointer">✕</button>
       
-      <h3 class="font-hp-sub text-lg font-bold text-amber-300 mb-1">⚙️ Pengaturan Hadiah & Kode GitHub</h3>
-      <p class="text-xs text-amber-100/80 mb-4">Masukkan link Shopee kamu untuk uji coba atau salin kode Base64 untuk ditempel ke <code class="text-amber-300">js/config.js</code>.</p>
+      <h3 class="font-hp-sub text-lg sm:text-xl font-bold text-amber-300 mb-1 flex items-center gap-2">
+        <span>🏆</span> Kyeomwarts LeaderBoard
+      </h3>
+      <p class="text-xs text-amber-100/75 mb-4">Ranked by highest score and fastest completion time.</p>
 
-      <div id="pin-section">
-        <label class="block text-xs text-amber-300 mb-1.5 font-semibold">Masukkan Kode Mantra Host:</label>
-        <div class="flex gap-2">
-          <input type="password" id="host-pin-input" placeholder="218" class="flex-1 px-3.5 py-2 rounded-xl bg-black/60 border border-amber-400/50 text-sm text-white focus:outline-none" />
-          <button onclick="verifyPin()" class="btn-gryffindor px-4 py-2 rounded-xl text-sm cursor-pointer">Buka</button>
-        </div>
-        <p id="pin-error" class="hidden text-xs text-red-300 mt-1.5">Kode mantra salah!</p>
-      </div>
+      <div id="leaderboard-list" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
 
-      <div id="link-editor-section" class="hidden space-y-4">
-        <div>
-          <label class="block text-xs text-amber-300 mb-1.5 font-semibold">Link Hadiah Shopee:</label>
-          <input type="url" id="shopee-url-input" placeholder="https://shopee.co.id/..." class="w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-amber-400/50 text-sm text-white focus:outline-none" />
-        </div>
-
-        <div class="p-3 rounded-xl bg-black/55 border border-amber-400/35 text-xs">
-          <div class="text-amber-300 font-semibold mb-1">🔐 Kode Siap Deploy GitHub (Base64):</div>
-          <p class="text-amber-100/75 mb-2">Salin kode ini dan tempel ke variabel <code class="text-amber-300">ENCODED_SHOPEE_LINK</code> di file <code class="text-amber-300">js/config.js</code>:</p>
-          <div class="flex gap-2">
-            <input type="text" id="encoded-output" readonly class="flex-1 px-2.5 py-1.5 rounded bg-black/70 text-emerald-300 font-mono text-[11px] border border-amber-400/25" />
-            <button onclick="copyEncodedLink()" class="px-3 py-1.5 rounded bg-amber-400/25 text-amber-200 hover:bg-amber-400/35 cursor-pointer">Salin</button>
-          </div>
-        </div>
-
-        <div class="flex justify-end gap-2">
-          <button onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl text-xs text-amber-200 hover:bg-white/10 cursor-pointer">Tutup</button>
-          <button onclick="saveShopeeSettings()" class="btn-gryffindor px-5 py-2 rounded-xl text-xs cursor-pointer">💾 Simpan & Generate Kode</button>
-        </div>
+      <div class="mt-5 pt-3 border-t border-amber-400/20 flex items-center justify-between">
+        <button onclick="clearLeaderboardPrompt()" class="text-xs text-red-300/80 hover:text-red-200 underline cursor-pointer">
+          🗑️ Reset (Host)
+        </button>
+        <button onclick="closeLeaderboardModal()" class="btn-gryffindor px-5 py-2 rounded-xl text-xs cursor-pointer">Tutup</button>
       </div>
     </div>
   </div>
 
-  <!-- Load Scripts Secara Terpisah -->
   <script src="js/config.js"></script>
   <script src="js/questions.js"></script>
   <script src="js/app.js"></script>
