@@ -111,11 +111,6 @@ function initEventGate() {
     document.getElementById("cd-secs").textContent = String(secs).padStart(2, "0");
   }
 
-  window.addEventListener("DOMContentLoaded", () => {
-  initEventGate();
-  getLeaderboard(); // Pemanasan koneksi (warm-up) ke Apps Script
-  });
-
   updateGateClock();
   gateInterval = setInterval(updateGateClock, 1000);
 }
@@ -367,22 +362,35 @@ async function showResult() {
   const totalTimeSec = parseFloat(((Date.now() - quizStartTime) / 1000).toFixed(1));
   const startIso = new Date(quizStartTime).toISOString();
 
-  // Simpan skor ke Google Sheets
-  await saveToLeaderboard(playerName, selectedHouse, score, totalTimeSec, startIso);
-
   if (score === QUESTIONS_DATA.length) {
+    // 1. Tampilkan layar menang & konfeti INSTAN tanpa nunggu database
     playMagicTone("win");
     document.getElementById("result-perfect").classList.remove("hidden");
     document.getElementById("result-fail").classList.add("hidden");
     document.getElementById("winner-name").textContent = playerName;
     document.getElementById("winner-house").textContent = `${selectedHouse.icon ? selectedHouse.icon + " " : ""}${selectedHouse.name}`;
+    launchConfetti();
 
-    // Beri jeda singkat agar data baru sempat masuk di Google Sheets
-    await new Promise(resolve => setTimeout(resolve, 1200));
+    // Tampilkan placeholder loading kecil khusus di box leaderboard & klaim
+    const listContainer = document.getElementById("result-leaderboard-list");
+    if (listContainer) {
+      listContainer.innerHTML = `<div class="text-center py-4 text-xs text-amber-200/80 animate-pulse">Updating global leaderboard... ✨</div>`;
+    }
+    const claimBox = document.getElementById("shopee-claim-box");
+    const claimBtn = document.getElementById("btn-shopee-claim");
+    const claimStatus = document.getElementById("shopee-claim-status");
+    if (claimBox && claimStatus) {
+      claimStatus.textContent = "Checking your global rank...";
+      if (claimBtn) claimBtn.classList.add("hidden");
+      claimBox.classList.remove("hidden");
+    }
+
+    // 2. Baru simpan & ambil leaderboard terbaru
+    await saveToLeaderboard(playerName, selectedHouse, score, totalTimeSec, startIso);
     const list = await getLeaderboard();
-    await renderLeaderboard("result-leaderboard-list", list);
+    renderLeaderboard("result-leaderboard-list", list);
 
-    // Cek apakah pemain masuk Top 20 dengan skor 10/10
+    // 3. Cek apakah pemain masuk Top 20 dengan skor 10/10
     const myRankIndex = list.findIndex(
       entry =>
         entry.name === playerName &&
@@ -390,27 +398,24 @@ async function showResult() {
         Math.abs(entry.time - totalTimeSec) < 0.05
     );
 
-    const claimBox = document.getElementById("shopee-claim-box");
-    const claimBtn = document.getElementById("btn-shopee-claim");
-    const claimStatus = document.getElementById("shopee-claim-status");
-
     if (claimBox && claimBtn && claimStatus) {
       if (myRankIndex !== -1 && myRankIndex < GAME_CONFIG.TOP_WINNER_LIMIT) {
-        claimStatus.textContent = `Congratulations! You ranked #${myRankIndex + 1} among wizards!`;
+        claimStatus.textContent = `Congratulations! You ranked #${myRankIndex + 1} among the first ${GAME_CONFIG.TOP_WINNER_LIMIT} wizards!`;
         claimBtn.href = GAME_CONFIG.SHOPEE_FREEBIES_LINK;
         claimBtn.classList.remove("hidden");
       } else {
         claimStatus.textContent = `All ${GAME_CONFIG.TOP_WINNER_LIMIT} freebie slots have already been claimed by earlier wizards. Thank you for playing!`;
         claimBtn.classList.add("hidden");
       }
-      claimBox.classList.remove("hidden");
     }
-
-    launchConfetti();
   } else {
+    // 1. Tampilkan layar gagal INSTAN tanpa nunggu database
     document.getElementById("result-perfect").classList.add("hidden");
     document.getElementById("result-fail").classList.remove("hidden");
     document.getElementById("final-score-text").textContent = score;
+
+    // 2. Simpan skor di background (tidak menghalangi UI)
+    saveToLeaderboard(playerName, selectedHouse, score, totalTimeSec, startIso);
   }
 }
 
@@ -434,7 +439,7 @@ function launchConfetti() {
 }
 
 // ==========================================
-// 3. KYEOMWARTS GLOBAL LEADERBOARD
+// 3. KYEOMWARTS GLOBAL LEADERBOARD (SUPABASE)
 // ==========================================
 function formatShortDate(rawDate) {
   if (!rawDate) return "";
@@ -458,9 +463,28 @@ function formatShortDate(rawDate) {
 
 async function getLeaderboard() {
   try {
-    const res = await fetch(GAME_CONFIG.LEADERBOARD_API_URL);
-    if (!res.ok) throw new Error("Network error");
-    return await res.json();
+    // Urutkan: score DESC -> start_time ASC -> time ASC, limit 20
+    const url = `${GAME_CONFIG.SUPABASE_URL}/rest/v1/leaderboard?select=*&order=score.desc,start_time.asc,time.asc&limit=${GAME_CONFIG.TOP_WINNER_LIMIT}`;
+    const res = await fetch(url, {
+      headers: {
+        apikey: GAME_CONFIG.SUPABASE_ANON_KEY
+      }
+    });
+    if (!res.ok) {
+      const errText = await res.text();
+      console.error("Supabase error:", res.status, errText);
+      return [];
+    }
+    const rows = await res.json();
+
+    return rows.map(row => ({
+      name: row.name || "Carat 218",
+      houseName: row.house_name || "Gryffinkyeom",
+      houseIcon: "",
+      score: Number(row.score || 0),
+      time: Number(row.time || 0),
+      date: row.start_time
+    }));
   } catch (e) {
     console.error("Failed to fetch leaderboard:", e);
     return [];
@@ -470,21 +494,43 @@ async function getLeaderboard() {
 async function saveToLeaderboard(name, house, finalScore, durationSec, startIso) {
   const payload = {
     name,
-    houseName: house.name,
+    house_name: house.name,
     score: finalScore,
     time: durationSec,
-    date: startIso || new Date().toISOString()
+    start_time: startIso || new Date().toISOString()
   };
 
   try {
-    await fetch(GAME_CONFIG.LEADERBOARD_API_URL, {
+    await fetch(`${GAME_CONFIG.SUPABASE_URL}/rest/v1/leaderboard`, {
       method: "POST",
-      mode: "no-cors",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      headers: {
+        "Content-Type": "application/json",
+        apikey: GAME_CONFIG.SUPABASE_ANON_KEY,
+        Prefer: "return=minimal"
+      },
       body: JSON.stringify(payload)
     });
   } catch (e) {
     console.error("Failed to save score:", e);
+  }
+}
+
+async function clearLeaderboardPrompt() {
+  const pin = prompt("Enter Host Spell Code to reset the Leaderboard:");
+  if (pin === GAME_CONFIG.HOST_PIN) {
+    if (confirm("Are you sure you want to delete all Leaderboard data?")) {
+      await fetch(`${GAME_CONFIG.SUPABASE_URL}/rest/v1/leaderboard?id=gt.0`, {
+        method: "DELETE",
+        headers: {
+          apikey: GAME_CONFIG.SUPABASE_ANON_KEY
+        }
+      });
+      await renderLeaderboard("leaderboard-list");
+      await renderLeaderboard("result-leaderboard-list");
+      alert("Leaderboard has been reset!");
+    }
+  } else if (pin !== null) {
+    alert("Incorrect spell code!");
   }
 }
 
@@ -505,7 +551,7 @@ async function renderLeaderboard(targetId = "leaderboard-list", preloadedList = 
   if (list.length === 0) {
     container.innerHTML = `
       <div class="text-center py-6 text-xs text-amber-100/70">
-        No wizards have completed the Quiz yet. Be the first! 🦉✨
+        No wizards have completed the trial yet. Be the first! 🦉✨
       </div>
     `;
     return;
@@ -542,25 +588,4 @@ function openLeaderboardModal() {
 
 function closeLeaderboardModal() {
   document.getElementById("leaderboard-modal").classList.add("hidden");
-}
-
-async function clearLeaderboardPrompt() {
-  const pin = prompt("Enter Host Spell Code to reset the Leaderboard:");
-  if (pin === GAME_CONFIG.HOST_PIN) {
-    if (confirm("Are you sure you want to delete all Leaderboard data?")) {
-      await fetch(GAME_CONFIG.LEADERBOARD_API_URL, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ action: "reset" })
-      });
-      setTimeout(() => {
-        renderLeaderboard("leaderboard-list");
-        renderLeaderboard("result-leaderboard-list");
-      }, 1000);
-      alert("Leaderboard has been reset!");
-    }
-  } else if (pin !== null) {
-    alert("Incorrect spell code!");
-  }
 }
