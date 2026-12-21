@@ -69,9 +69,14 @@ const QUESTIONS_DATA = [
   },
   {
     house: "Kyeomwarts",
-    question: "Which food is most famously associated with Dokyeom?",
-    options: ["Sushi", "Pizza", "Ramen", "Tacos"],
+    question: "What is Dokyeom's current military rank?",
+    options: [
+      "Private (PVT)",
+      "Private First Class (PFC)",
+      "Corporal (CPL)",
+      "Sergeant (SGT)"
+    ],
     answer: 1,
-    fact: "Pizza is definitely Dokyeom's signature comfort food—welcome to Pizza Haven!"
+    fact: "Dokyeom holds the rank of Private First Class (PFC) starting December 1, 2026, before his promotion to Corporal (CPL) on June 1, 2027!"
   }
 ];
