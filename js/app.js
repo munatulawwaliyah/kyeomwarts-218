@@ -415,7 +415,7 @@ async function showResult() {
         claimBtn.href = GAME_CONFIG.SHOPEE_FREEBIES_LINK;
         claimBtn.classList.remove("hidden");
       } else {
-        claimStatus.textContent = `All ${GAME_CONFIG.TOP_WINNER_LIMIT} freebie slots have already been claimed by earlier wizards. Thank you for playing!`;
+        claimStatus.textContent = `All freebie slots have already been claimed by earlier wizards. Thank you for playing!`;
         claimBtn.classList.add("hidden");
       }
     }
