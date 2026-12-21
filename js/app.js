@@ -411,7 +411,7 @@ async function showResult() {
 
     if (claimBox && claimBtn && claimStatus) {
       if (myRankIndex !== -1 && myRankIndex < GAME_CONFIG.TOP_WINNER_LIMIT) {
-        claimStatus.textContent = `Congratulations! You ranked #${myRankIndex + 1} among the first ${GAME_CONFIG.TOP_WINNER_LIMIT} wizards!`;
+        claimStatus.textContent = `Congratulations! You ranked #${myRankIndex + 1} among the wizards!`;
         claimBtn.href = GAME_CONFIG.SHOPEE_FREEBIES_LINK;
         claimBtn.classList.remove("hidden");
       } else {
