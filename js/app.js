@@ -73,7 +73,18 @@ function playMagicTone(type) {
 
 function toggleSound() {
   soundEnabled = !soundEnabled;
-  document.getElementById("btn-sound").textContent = soundEnabled ? "🔊" : "🔇";
+  const btn = document.getElementById("btn-sound");
+  if (btn) btn.textContent = soundEnabled ? "🔊" : "🔇";
+
+  const bgm = document.getElementById("bgm-countdown");
+  const gateScreen = document.getElementById("screen-gate");
+  if (bgm) {
+    if (soundEnabled && gateScreen && !gateScreen.classList.contains("hidden")) {
+      bgm.play().catch(() => {});
+    } else {
+      bgm.pause();
+    }
+  }
 }
 
 // ==========================================
@@ -588,4 +599,34 @@ function openLeaderboardModal() {
 
 function closeLeaderboardModal() {
   document.getElementById("leaderboard-modal").classList.add("hidden");
+}
+
+// ==========================================
+// BACKGROUND MUSIC (COUNTDOWN GATE)
+// ==========================================
+function startCountdownBgm() {
+  const bgm = document.getElementById("bgm-countdown");
+  if (!bgm || !soundEnabled) return;
+
+  bgm.volume = 0.35; // Volume lembut (0.0 - 1.0)
+  bgm.play().catch(() => {
+    // Jika browser memblokir autoplay, musik otomatis nyala saat klik pertama
+    const unlockBgm = () => {
+      const gateScreen = document.getElementById("screen-gate");
+      if (soundEnabled && gateScreen && !gateScreen.classList.contains("hidden")) {
+        bgm.play().catch(() => {});
+      }
+      document.removeEventListener("click", unlockBgm);
+      document.removeEventListener("touchstart", unlockBgm);
+    };
+    document.addEventListener("click", unlockBgm, { once: true });
+    document.addEventListener("touchstart", unlockBgm, { once: true });
+  });
+}
+
+function stopCountdownBgm() {
+  const bgm = document.getElementById("bgm-countdown");
+  if (!bgm) return;
+  bgm.pause();
+  bgm.currentTime = 0;
 }
